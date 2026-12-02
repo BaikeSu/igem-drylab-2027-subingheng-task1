@@ -1,0 +1,16 @@
+# AutoDock Vina 二进制文件（太大，GitHub 不允许 >100MB）
+vina.exe
+
+# Python 缓存与环境
+__pycache__/
+*.pyc
+.env
+venv/
+
+# 临时输出与日志（可选，若 verify.log 已转 UTF-8 且需展示则保留）
+*.tmp
+*.bak
+
+# 系统文件
+Thumbs.db
+.DS_Store
