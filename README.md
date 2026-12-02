@@ -14,8 +14,8 @@ The docking simulations were performed using **AutoDock Vina v1.2.5** on a Windo
 
 ### Key Parameters
 
-- **Receptor**: `3PTB_rec_dry.pdbqt`
-- **Ligand**: `BEN_crystal.pdbqt`
+- **Receptor**: `docking/3PTB_rec_dry.pdbqt`
+- **Ligand**: `docking/BEN_crystal.pdbqt`
 - **Scoring Function**: `vina`
 - **Exhaustiveness**: `64`
 - **Random Seed**: `42`
@@ -23,7 +23,7 @@ The docking simulations were performed using **AutoDock Vina v1.2.5** on a Windo
 
 ## Usage & Reproducibility
 
-To reproduce the docking results locally, ensure you have Vina 1.2.5 installed and run the following command in your terminal:
+To reproduce the docking results locally, note that **`vina.exe` is intentionally not committed** to this repository (it is excluded via `.gitignore`). Please download AutoDock Vina v1.2.5 and place `vina.exe` in the repository root (or add it to your system `PATH`). Then run the following command in your terminal:
 
 ```powershell
 .\vina.exe --config docking\vina.conf --out docking\verify_out.pdbqt > docking\verify.log
@@ -47,7 +47,7 @@ The re-docking protocol successfully reproduced the exact binding affinities of 
 
 ### 2. Spatial Accuracy (RMSD vs. Crystal)
 
-To validate the spatial accuracy of the top pose, we calculated the heavy-atom Root Mean Square Deviation (RMSD) between the Vina-predicted Pose 1 and the original crystallographic ligand using a custom Kabsch algorithm script (`rmsd_dry.py`).
+To validate the spatial accuracy of the top pose, we calculated the heavy-atom Root Mean Square Deviation (RMSD) between the Vina-predicted Pose 1 and the original crystallographic ligand using a custom Kabsch algorithm script (`prep/rmsd_dry.py`).
 
 - **Matched Heavy Atoms**: 9
 - **Absolute RMSD**: **1.048 A**
@@ -65,14 +65,29 @@ During the development and validation of this pipeline, several technical challe
 
 ```text
 Dock3PTB/
-├── docking/
-│   ├── vina.conf           # Centralized docking parameters
-│   ├── verify_out.pdbqt    # Re-docked ligand poses
-│   └── verify.log          # Docking output log
-├── 3PTB_rec_dry.pdbqt      # Prepared receptor
-├── BEN_crystal.pdbqt       # Prepared ligand (PDBQT format)
-├── BEN_crystal.pdb         # Reference ligand (PDB format for RMSD)
-└── rmsd_dry.py             # Custom Kabsch algorithm for RMSD calculation
+├── README.md                # Project overview, reproduction guide, and methodological reflections
+├── AI_USAGE.md              # Documentation of AI tool usage and human oversight
+├── .gitignore               # Excludes vina.exe and other binaries
+├── figures/                 # Validation figures with captions
+│   ├── fig1_overview.png
+│   ├── fig2_superposition.png
+│   ├── fig3_closeup.png
+│   └── captions.md          # Figure descriptions and key observations
+├── pymol/                   # PyMOL visualization scripts
+│   ├── extract.pml          # Extract binding site residues
+│   ├── figure.pml           # Generate superposition figure
+│   └── figure3_final.pml    # Generate close-up figure with interactions
+├── docking/                 # All docking inputs, outputs, and logs
+│   ├── vina.conf            # Centralized docking parameters
+│   ├── 3PTB_rec_dry.pdbqt   # Prepared receptor (dry)
+│   ├── BEN_crystal.pdbqt    # Prepared ligand (PDBQT format)
+│   ├── BEN_crystal.pdb      # Reference ligand (PDB format for RMSD)
+│   ├── verify_out.pdbqt     # Re-docked ligand poses
+│   └── verify.log           # Docking output log
+└── prep/                    # Structure preparation & analysis scripts
+    ├── clean3ptb.py         # Remove waters and heteroatoms from PDB
+    ├── make_dry.py          # Generate dry receptor preparation
+    └── rmsd_dry.py          # Custom Kabsch algorithm for RMSD calculation
 ```
 
 ## Citations & References
@@ -100,14 +115,14 @@ Molecular docking simulations and re-docking validations were performed using Au
 - **Software Citation**:
   > Trott, O., & Olson, A. J. (2010). AutoDock Vina: improving the speed and accuracy of docking with a new scoring function, efficient optimization, and multithreading. *Journal of Computational Chemistry*, 31(2), 455-461.
 
-### 3. RMSD Calculation Script (`rmsd_dry.py`)
+### 3. RMSD Calculation Script (`prep/rmsd_dry.py`)
 
 The heavy-atom Root Mean Square Deviation (RMSD) between the docked pose and the crystallographic ligand was calculated using a custom script based on the **Kabsch algorithm** (via Singular Value Decomposition).
 
 - **Algorithm Reference**:
   > Kabsch, W. (1976). A solution for the best rotation to relate two sets of vectors. *Acta Crystallographica Section A*, 32(5), 922-923.
 - **Script Availability**:
-  > The lightweight NumPy implementation (`rmsd_dry.py`) used in this project is provided in the root directory of this repository.
+  > The lightweight NumPy implementation (`prep/rmsd_dry.py`) used in this project is provided in the `prep/` directory of this repository.
 
 ## License & Acknowledgements
 
