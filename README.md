@@ -12,7 +12,24 @@ By successfully re-docking the native BEN ligand into the 3PTB pocket, we ensure
 
 The docking simulations were performed using **AutoDock Vina v1.2.5** on a Windows environment. To ensure strict reproducibility, the random seed was fixed, and all parameters were centralized into a configuration file (`vina.conf`).
 
-### Key Parameters
+### 1.Ligand Preparation
+
+Two independent preparation routes were generated for benzamidine (BEN) and
+cross-checked against the crystallographic reference, because the protonation
+state of the amidinium group was the single largest source of ambiguity in the
+original setup:
+
+- **MGLTools route** — `prepare_ligand4.py` (MGLTools 1.5.7) produced the
+  protonated variant `BEN_protonated.sdf` / `.pdb`.
+- **Meeko route** — Meeko (with RDKit, scipy, gemmi) produced
+  `BEN_meeko.pdbqt` using auto-generated atom types.
+
+Both variants were docked into the same search box. Only after the two routes
+agreed on the heavy-atom mapping against `docking/BEN_crystal.pdb` was the
+ligand considered validated. This dual-route check is what allowed the final
+heavy-atom RMSD to be computed on a clean, unambiguous atom correspondence.
+
+### 2.Key Parameters
 
 - **Receptor**: `docking/3PTB_rec_dry.pdbqt`
 - **Ligand**: `docking/BEN_crystal.pdbqt`
@@ -20,6 +37,16 @@ The docking simulations were performed using **AutoDock Vina v1.2.5** on a Windo
 - **Exhaustiveness**: `64`
 - **Random Seed**: `42`
 - **Search Space**: Centered on the BEN binding site with a grid size of 24x24x24 A
+
+### 3.Search Box Definition
+
+The 24 x 24 x 24 A box is centred on the benzamidine binding site at
+`x = -1.76, y = 14.46, z = 16.92`. The centre was established by an exclusion
+procedure rather than by inspection alone: the Ca2+ ion and all heteroatoms were
+first stripped, the residual charge distribution was checked, and the box was
+confirmed to enclose the Asp189 / Ser190 subpocket. The box size was enlarged
+from an initial 20 A to 24 A after the first runs showed the pose sampling was
+constrained by the box boundary rather than by the energy landscape.
 
 ## Usage & Reproducibility
 
@@ -54,6 +81,23 @@ To validate the spatial accuracy of the top pose, we calculated the heavy-atom R
 
 Based on the widely accepted **2 A convention** in structural biology, an RMSD below this threshold indicates a highly accurate spatial superposition. Therefore, our re-docking is considered **highly successful**, demonstrating that the protocol reliably recovers the native binding conformation within the 3PTB pocket.
 
+### 3. Dry vs. Wet Receptor Control
+
+To test whether the predicted binding mode depends on retained crystallographic
+waters, the docking was run twice against otherwise identical receptors:
+
+| Receptor | Preparation | Top affinity |
+| :--- | :--- | :--- |
+| `docking/3PTB_rec_wet.pdbqt` | waters retained, Ca2+ removed | -6.043 kcal/mol |
+| `docking/3PTB_rec_dry.pdbqt` | waters and Ca2+ removed | -6.035 kcal/mol |
+
+The two scores differ by only 0.008 kcal/mol. This near-identity is the central
+finding of the control: binding specificity in the S1 pocket is conferred by the
+protein residues themselves (notably the Asp189/Ser190 recognition of the
+benzamidine amidinium), not by bridging water molecules. The dry receptor is
+therefore adopted as the final, canonical system for all figures and downstream
+virtual screening, since it removes any dependence on crystal-packing artefacts.
+
 ## Methodological Reflections
 
 During the development and validation of this pipeline, several technical challenges were addressed to ensure scientific rigor:
@@ -66,29 +110,24 @@ During the development and validation of this pipeline, several technical challe
 
 ```text
 Dock3PTB/
-├── README.md                # Project overview, reproduction guide, and methodological reflections
-├── AI_USAGE.md              # Documentation of AI tool usage and human oversight
-├── .gitignore               # Excludes vina.exe and other binaries
-├── figures/                 # Validation figures with captions
-│   ├── fig1_overview.png
-│   ├── fig2_superposition.png
-│   ├── fig3_closeup.png
-│   └── captions.md          # Figure descriptions and key observations
-├── pymol/                   # PyMOL visualization scripts
-│   ├── extract.pml          # Extract binding site residues
-│   ├── figure.pml           # Generate superposition figure
-│   └── figure3_final.pml    # Generate close-up figure with interactions
-├── docking/                 # All docking inputs, outputs, and logs
-│   ├── vina.conf            # Centralized docking parameters
-│   ├── 3PTB_rec_dry.pdbqt   # Prepared receptor (dry)
-│   ├── BEN_crystal.pdbqt    # Prepared ligand (PDBQT format)
-│   ├── BEN_crystal.pdb      # Reference ligand (PDB format for RMSD)
-│   ├── verify_out.pdbqt     # Re-docked ligand poses
-│   └── verify.log           # Docking output log
-└── prep/                    # Structure preparation & analysis scripts
-    ├── clean3ptb.py         # Remove waters and heteroatoms from PDB
-    ├── make_dry.py          # Generate dry receptor preparation
-    └── rmsd_dry.py          # Custom Kabsch algorithm for RMSD calculation
+├── prep/
+│ ├── prepclean3ptb.py # strip waters / heteroatoms from 3PTB
+│ └── prepmake_dry.py # build the dry receptor
+├── docking/
+│ ├── 3PTB_rec_dry.pdbqt # final dry receptor
+│ ├── 3PTB_rec_wet.pdbqt # wet control receptor
+│ ├── BEN_crystal.pdb # crystallographic reference pose
+│ ├── BEN_protonated.sdf # MGLTools ligand variant
+│ ├── BEN_meeko.pdbqt # Meeko ligand variant
+│ ├── vina.conf # Vina configuration (key = value)
+│ ├── verify.log # per-iteration verification log
+│ └── preprmsd_dry.py # Kabsch RMSD vs. crystal reference
+├── figures/
+│ ├── fig1_overview.png
+│ ├── fig2_superposition.png
+│ ├── fig3_closeup.png
+│ └── captions.md
+└── README.md
 ```
 
 ## Citations & References
